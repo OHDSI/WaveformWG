@@ -46,6 +46,8 @@ navbar:
           href: tutorial-exercise-3.html
         - text: "Exercise 4: Effect Estimation"
           href: tutorial-exercise-4.html
+        - text: "R track: Exercise 4 (CohortMethod)"
+          href: tutorial-r-exercise-4.html
     - text: "Resources"
       icon: fa-book
       menu:

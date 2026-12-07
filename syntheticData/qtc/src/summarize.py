@@ -40,11 +40,9 @@ def example_ecg():
 
 def detector_vs_truth():
     truth = pd.read_csv(KEY / "records_truth.csv")
-    meas = pd.read_csv(OMOP / "measurement.csv")
     wf = pd.read_csv(WFE / "waveform_feature.csv")
     occ = pd.read_csv(WFE / "waveform_occurrence.csv")
-    q = wf.merge(meas[["measurement_id", "measurement_concept_id"]], on="measurement_id")
-    q = q[q.measurement_concept_id == C_QTCF].merge(occ[["waveform_occurrence_id", "waveform_occurrence_source_value"]], on="waveform_occurrence_id")
+    q = wf[wf.algorithm_source_value.str.startswith("ECG_QTCF_MS:")].merge(occ[["waveform_occurrence_id", "waveform_occurrence_source_value"]], on="waveform_occurrence_id")
     q = q.merge(truth, left_on="waveform_occurrence_source_value", right_on="accession")
     q["flagged"] = q.value_as_concept_id.notna()
     fig, ax = plt.subplots(figsize=(4.6, 4.4))

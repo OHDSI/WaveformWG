@@ -39,22 +39,22 @@ The design is an **active-comparator new-user cohort**:
 - SQL: [`tutorial/sql/ex4_analytic_dataset.sql`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/sql/ex4_analytic_dataset.sql) (DuckDB, which reads the CSV files directly; PostgreSQL works if you load the CSVs into tables)
 - Python solution: [`tutorial/solutions/ex4_effect_estimation.py`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_effect_estimation.py)
 - R solution (base R only): [`tutorial/solutions/ex4_effect_estimation.R`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_effect_estimation.R)
+- R solution with CohortMethod (cohorts, propensity matching, odds ratios): [R Exercise 4](tutorial-r-exercise-4.html)
 - Answer key: `data/answer_key/effects.json`. **Do not open it until Step 4.8.**
 
 ## **Steps**
 
 ### 4.1 Build the cohort in SQL
 
-The SQL file does four things: it finds each person's first A or B exposure (the index), pivots the ECG features to one row per ECG through `waveform_feature` joined to `MEASUREMENT`, picks the baseline and outcome ECGs relative to the index, and adds the covariates. The key join is the one that makes this a *waveform* analysis:
+The SQL file does four things: it finds each person's first A or B exposure (the index), pivots the ECG features to one row per ECG straight from `waveform_feature`, picks the baseline and outcome ECGs relative to the index, and adds the covariates. The key join is the one that makes this a *waveform* analysis:
 
 ```sql
 SELECT wo.person_id, wo.waveform_occurrence_id,
        wo.waveform_occurrence_start_datetime AS ecg_datetime,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599101 THEN wf.value_as_number END) AS qtcf,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_QTCF_MS' THEN wf.value_as_number END) AS qtcf,
        MAX(CASE WHEN wf.value_as_concept_id = 2082499971 THEN 1 ELSE 0 END)             AS low_quality
 FROM waveform_occurrence wo
 JOIN waveform_feature wf ON wf.waveform_occurrence_id = wo.waveform_occurrence_id
-JOIN measurement m       ON m.measurement_id = wf.measurement_id
 GROUP BY wo.person_id, wo.waveform_occurrence_id, wo.waveform_occurrence_start_datetime;
 ```
 

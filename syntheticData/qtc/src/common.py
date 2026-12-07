@@ -58,7 +58,6 @@ LOCAL = {
     2082599301: ("millisecond", "Unit", "Tutorial placeholder"),
     2082599302: ("beats per minute", "Unit", "Tutorial placeholder"),
     2082599303: ("millivolt", "Unit", "Tutorial placeholder"),
-    2082599310: ("Derived from waveform feature", "Type Concept", "Tutorial placeholder"),
     2082599401: ("Synthetic antiemetic A (QT-prolonging)", "Drug", "Tutorial placeholder"),
     2082599402: ("Synthetic antiemetic B (comparator, no QT effect)", "Drug", "Tutorial placeholder"),
 }
@@ -66,7 +65,6 @@ C_QTCF, C_QTCB, C_QT, C_HR, C_QRS, C_RR, C_NOISE = (2082599101, 2082599102, 2082
                                                     2082599104, 2082599105, 2082599106, 2082599107)
 C_ALGO, C_ALGO_BAZETT, C_ALGO_FRIDERICIA = 2082599201, 2082599202, 2082599203
 C_MS, C_BPM, C_MV = 2082599301, 2082599302, 2082599303
-C_DERIVED_TYPE = 2082599310
 C_DRUG_A, C_DRUG_B = 2082599401, 2082599402
 
 STANDARD_NAMES = {

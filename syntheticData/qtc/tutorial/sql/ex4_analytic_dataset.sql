@@ -5,7 +5,7 @@
 CREATE OR REPLACE VIEW person AS SELECT * FROM read_csv_auto('{data}/omop/person.csv');
 CREATE OR REPLACE VIEW drug_exposure AS SELECT * FROM read_csv_auto('{data}/omop/drug_exposure.csv');
 CREATE OR REPLACE VIEW condition_occurrence AS SELECT * FROM read_csv_auto('{data}/omop/condition_occurrence.csv');
-CREATE OR REPLACE VIEW measurement AS SELECT * FROM read_csv_auto('{data}/omop/measurement.csv');
+CREATE OR REPLACE VIEW measurement AS SELECT * FROM read_csv_auto('{data}/omop/measurement.csv');  -- labs only (potassium)
 CREATE OR REPLACE VIEW visit_occurrence AS SELECT * FROM read_csv_auto('{data}/omop/visit_occurrence.csv');
 CREATE OR REPLACE VIEW waveform_occurrence AS SELECT * FROM read_csv_auto('{data}/waveform_extension/waveform_occurrence.csv');
 CREATE OR REPLACE VIEW waveform_feature AS SELECT * FROM read_csv_auto('{data}/waveform_extension/waveform_feature.csv');
@@ -19,19 +19,19 @@ FROM drug_exposure
 WHERE drug_concept_id IN (2082599401, 2082599402)
 GROUP BY person_id;
 
--- 2. ECG features with their waveform provenance. One row per ECG, one column per feature.
+-- 2. ECG features read directly from waveform_feature (the feature name is the prefix of algorithm_source_value).
+--    One row per ECG, one column per feature.
 CREATE OR REPLACE TABLE ecg_feature AS
 SELECT wo.person_id,
        wo.waveform_occurrence_id,
        wo.waveform_occurrence_start_datetime AS ecg_datetime,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599101 THEN wf.value_as_number END) AS qtcf,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599102 THEN wf.value_as_number END) AS qtcb,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599104 THEN wf.value_as_number END) AS hr,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599105 THEN wf.value_as_number END) AS qrs,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_QTCF_MS' THEN wf.value_as_number END) AS qtcf,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_QTCB_MS' THEN wf.value_as_number END) AS qtcb,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_HR_BPM' THEN wf.value_as_number END) AS hr,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_QRS_MS' THEN wf.value_as_number END) AS qrs,
        MAX(CASE WHEN wf.value_as_concept_id = 2082499971 THEN 1 ELSE 0 END) AS low_quality
 FROM waveform_occurrence wo
 JOIN waveform_feature wf ON wf.waveform_occurrence_id = wo.waveform_occurrence_id
-JOIN measurement m ON m.measurement_id = wf.measurement_id
 GROUP BY wo.person_id, wo.waveform_occurrence_id, wo.waveform_occurrence_start_datetime;
 
 -- 3. Baseline ECG = latest ECG before index; outcome ECG = first ECG 12-72 h after index

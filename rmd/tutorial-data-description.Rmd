@@ -29,7 +29,7 @@ syntheticData/qtc/
 ├── src/
 │   ├── simulate.py              # step 1: cohort, EHR facts, WFDB recordings, answer key
 │   ├── etl_waveform.py          # step 2: WFDB + manifest -> waveform_occurrence / registry / channel_metadata
-│   ├── extract_features.py      # step 3: intervals -> MEASUREMENT + waveform_feature
+│   ├── extract_features.py      # step 3: intervals -> waveform_feature
 │   ├── qtcdetect.py             # the (toy) interval detector
 │   ├── ecgsim.py                # beat-by-beat ECG simulator with known interval truth
 │   └── summarize.py             # figures for this website
@@ -39,7 +39,7 @@ syntheticData/qtc/
 └── data/
     ├── wfdb/                    # 542 records, A0000001.hea / .dat ...
     ├── source/ecg_manifest.csv  # what the ECG export system knows (accession, MRN, encounter, time)
-    ├── omop/                    # person, visit_occurrence, drug_exposure, condition_occurrence, measurement, ...
+    ├── omop/                    # person, visit_occurrence, drug_exposure, condition_occurrence, measurement (labs), ...
     ├── waveform_extension/      # the four extension tables
     ├── derived/                 # analytic dataset and effect estimates written by Exercise 4
     └── answer_key/              # the truth: do not open before you try Exercise 3 and 4
@@ -69,11 +69,11 @@ syntheticData/qtc/
 | `waveform_channel_metadata` | 3,252 | one metadata value (sampling rate or resolution) of one lead of one `.dat` file |
 | `waveform_feature` | 3,794 | one derived value (heart rate, RR, QT, QTcB, QTcF, QRS, noise level) of lead II of one ECG, with the algorithm used |
 
-Each `waveform_feature` row also has a matching row in `MEASUREMENT` (linked by `measurement_id`), which is the row you analyze. Records with a high noise level carry the concept *Low signal quality* in `value_as_concept_id`, so a quality filter is a one-line join.
+The features are analyzed directly from `waveform_feature`; they are not copied into `MEASUREMENT`, which holds only the potassium labs, and `measurement_id` is empty. The feature is named by the prefix of `algorithm_source_value` (`ECG_QTCF_MS`, `ECG_QTCB_MS`, `ECG_HR_BPM`, ...). Records with a high noise level carry the concept *Low signal quality* in `value_as_concept_id`, so a quality filter is a one-line join.
 
 ### Concepts
 
-The ids 2082499xxx come from the existing WAVEFORM vocabulary delta (Diagnostic ECG, WFDB, HEA, DAT, leads I, II and III, SAMPLERATE, RESOLUTION, sps, Low signal quality). The ids 2082599xxx are **tutorial placeholders** for what the vocabulary does not yet define: the derived measurements, the algorithms, a few units, the derived-from-waveform type, and the two drugs. The full list is in [`concept.csv`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/data/omop/concept.csv). Defining the real concepts is open work for the group.
+The ids 2082499xxx come from the existing WAVEFORM vocabulary delta (Diagnostic ECG, WFDB, HEA, DAT, leads I, II and III, SAMPLERATE, RESOLUTION, sps, Low signal quality). The ids 2082599xxx are **tutorial placeholders** for what the vocabulary does not yet define: the derived measurements, the algorithms, a few units, and the two drugs. The full list is in [`concept.csv`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/data/omop/concept.csv). Defining the real concepts is open work for the group.
 
 <br>
 

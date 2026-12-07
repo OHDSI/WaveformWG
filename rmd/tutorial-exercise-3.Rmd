@@ -12,7 +12,7 @@ output:
 
 ## **Goal**
 
-Extract heart rate and the QT interval from the signal, store them as `waveform_feature` rows linked to `MEASUREMENT` rows, and check the result against the answer key.
+Extract heart rate and the QT interval from the signal, store them as `waveform_feature` rows, and check the result against the answer key.
 
 ## **Background**
 
@@ -23,13 +23,13 @@ Analysts rarely work with samples. They work with **features**: numbers derived 
 
 with QT and RR in the same unit (seconds in the formulas, reported in ms).
 
-In the Waveform Extension a derived value takes two forms. The **`MEASUREMENT`** row is the standard OMOP fact that cohort and covariate tooling understands. The **`waveform_feature`** row is the provenance: which occurrence, file and channel it came from, which algorithm produced it, and over which time window. They are linked by `measurement_id`.
+In the Waveform Extension a value derived from a signal is stored as a **`waveform_feature`** row: the value itself, plus which occurrence, file and channel it came from, which algorithm produced it, and over which time window. Analyses read the features directly from `waveform_feature`; they are not copied into `MEASUREMENT`, which keeps holding the clinical measurements (here, the potassium labs).
 
 ## **Learning Outcomes**
 
 1. Run an interval detector on a WFDB signal and read its output
 2. Quantify detector error against a known truth, separately for clean and noisy recordings
-3. Store features with provenance in `waveform_feature` and `MEASUREMENT`
+3. Store features with provenance in `waveform_feature`
 4. Use a signal-quality flag to exclude recordings
 5. Explain why Bazett and Fridericia give different answers at different heart rates
 
@@ -103,24 +103,21 @@ Here clean and noisy records are two well-separated populations (about 0.004 mV 
 
 ### 3.4 Store the features
 
-`src/extract_features.py` does the writing. For each ECG and each feature it adds
-
-- a `MEASUREMENT` row: `measurement_concept_id` (for example *QTc interval, Fridericia*), `value_as_number`, unit, and the visit
-- a `waveform_feature` row: the occurrence, the registry row of the `.dat` file, the **lead II** channel metadata row, `measurement_id`, `algorithm_concept_id`, the time window, and, when the detector flagged the record, `value_as_concept_id` = *Low signal quality*
+`src/extract_features.py` does the writing. For each ECG and each feature it adds one `waveform_feature` row: the occurrence, the registry row of the `.dat` file, the **lead II** channel metadata row, `value_as_number` and the unit, `algorithm_concept_id`, the time window, and, when the detector flagged the record, `value_as_concept_id` = *Low signal quality*. The feature name (for example `ECG_QTCF_MS`) is the prefix of `algorithm_source_value`. `measurement_id` is left empty: nothing is written to `MEASUREMENT`.
 
 Look at the output for one ECG:
 
 ```sql
-SELECT wf.waveform_feature_id, m.measurement_source_value, wf.value_as_number, wf.unit_source_value,
-       wf.algorithm_source_value, wf.value_as_concept_id
-FROM waveform_feature wf JOIN measurement m ON m.measurement_id = wf.measurement_id
+SELECT wf.waveform_feature_id, split_part(wf.algorithm_source_value, ':', 1) AS feature, wf.value_as_number,
+       wf.unit_source_value, wf.algorithm_source_value, wf.value_as_concept_id
+FROM waveform_feature wf
 WHERE wf.waveform_occurrence_id = 1;
 ```
 
-**Question 3.4.** The same QT value could be stored as a `MEASUREMENT` row only. What would you lose?
+**Question 3.4.** The same QT value could instead be copied into `MEASUREMENT`, as a standard clinical fact. What would you gain and what would you risk?
 
 <details class="answer"><summary>Answer</summary>
-Provenance. From the `MEASUREMENT` row alone you cannot tell which file, which lead or which algorithm produced the number, so you cannot re-derive it when a better algorithm arrives, audit an outlier by looking at the signal, or restrict an analysis to one algorithm. Conversely, with only the `waveform_feature` row, standard OHDSI tooling that looks in `MEASUREMENT` would not see the value. The extension deliberately keeps both and links them.
+A copy in `MEASUREMENT` would let standard OHDSI tooling that only looks there see the value, but the `MEASUREMENT` row cannot say which file, lead or algorithm produced the number, so you could not re-derive it when a better algorithm arrives, audit an outlier against the signal, or restrict an analysis to one algorithm. It would also hold a second copy that can drift from the first, and algorithm output would mix with measurements taken from patients. This tutorial keeps the features in `waveform_feature` only and reads them from there.
 </details>
 
 ### 3.5 Bazett versus Fridericia
@@ -149,13 +146,13 @@ If heart rate differs between the groups, or is related to who gets the drug (th
 ## **Check Your Work**
 
 - [ ] Your error table matches the one above (within rounding)
-- [ ] Every `waveform_feature` row has a `measurement_id` that exists in `MEASUREMENT`
+- [ ] Every `waveform_feature` row carries a feature name in `algorithm_source_value`, and `MEASUREMENT` holds only the lab rows
 - [ ] Flagged records carry the *Low signal quality* concept
 - [ ] You can explain the Bazett/Fridericia difference in one sentence
 
 <br>
 
-**Bridge to Exercise 4:** the `MEASUREMENT` rows and their quality flags are the outcome variable of the effect estimation.
+**Bridge to Exercise 4:** the `waveform_feature` rows and their quality flags are the outcome variable of the effect estimation.
 
 <br>
 

@@ -28,7 +28,7 @@ The QTc is not stored anywhere in the EHR. It has to be *measured from the ECG w
 |---|---|---|
 | [1. Explore WFDB recordings](tutorial-exercise-1.html) | What a waveform file does and does not tell you | Read a WFDB header and signal, convert digital samples to millivolts, and list what must come from outside the file |
 | [2. Transform to the Waveform Extension](tutorial-exercise-2.html) | ETL into `waveform_occurrence`, `waveform_registry` and `waveform_channel_metadata` | Build the three tables from headers plus an export manifest, then validate them |
-| [3. Derive features](tutorial-exercise-3.html) | From signal to `waveform_feature` and `MEASUREMENT` | Extract heart rate and QTc, store them with provenance, and check them against the answer key |
+| [3. Derive features](tutorial-exercise-3.html) | From signal to `waveform_feature` | Extract heart rate and QTc, store them with provenance, and check them against the answer key |
 | [4. Effect estimation](tutorial-exercise-4.html) | From features to a causal estimate | Define a new-user cohort in SQL, compare crude and adjusted estimates, use negative controls, and quantify what measurement choices do to the answer |
 
 Each session builds on the previous one, but each also ships its own reference output, so you can start at any session.
@@ -69,8 +69,8 @@ The dataset is already built and committed, so you do not need to run the genera
 
 1. [Exercise 1: Explore WFDB recordings](tutorial-exercise-1.html) - Open a record, check units and timing, and find out what the file cannot tell you.
 2. [Exercise 2: Transform to the Waveform Extension](tutorial-exercise-2.html) - Build and validate `waveform_occurrence`, `waveform_registry` and `waveform_channel_metadata`.
-3. [Exercise 3: Derive features](tutorial-exercise-3.html) - Extract ECG intervals, write `waveform_feature` and `MEASUREMENT`, and compare with the answer key.
-4. [Exercise 4: Effect estimation](tutorial-exercise-4.html) - Define the cohort, estimate the effect of drug A on QTc, and critique the result.
+3. [Exercise 3: Derive features](tutorial-exercise-3.html) - Extract ECG intervals, write `waveform_feature`, and compare with the answer key.
+4. [Exercise 4: Effect estimation](tutorial-exercise-4.html) - Define the cohort, estimate the effect of drug A on QTc, and critique the result. An [R version with CohortMethod](tutorial-r-exercise-4.html) uses the same data and answer key.
 
 Every exercise page follows the same pattern: a goal, the steps with code, questions, a collapsed answer for each question, a deliverable, and a short checklist. Try the question before you open the answer.
 

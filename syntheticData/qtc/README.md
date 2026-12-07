@@ -14,6 +14,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python3 tutorial/solutions/ex2_waveform_etl.py        # validates the shipped Waveform Extension tables
 python3 tutorial/solutions/ex4_effect_estimation.py   # cohort in SQL (DuckDB), crude vs adjusted estimates
+# R track with CohortMethod (needs the ohdsi/gaia-core image, run after the line above):
+# docker run --rm -v "$PWD":/qtc --entrypoint Rscript ohdsi/gaia-core:main /qtc/tutorial/solutions/ex4_cohortmethod.R /qtc/data
 ```
 
 The dataset is already built and committed under `data/`. `./build.sh` rebuilds it (deterministic, about a minute).
@@ -24,7 +26,7 @@ The dataset is already built and committed under `data/`. `./build.sh` rebuilds 
 |---|---|
 | `data/wfdb/` | 542 WFDB records (`A0000001.hea` / `.dat`): 10 s, 250 Hz, leads I, II, III, 1000 ADU/mV, acquisition time in the header |
 | `data/source/ecg_manifest.csv` | what an ECG export system knows: accession, MRN, encounter id, acquisition time, export path |
-| `data/omop/` | `person`, `observation_period`, `visit_occurrence`, `condition_occurrence`, `drug_exposure`, `measurement` (labs and ECG-derived values), `concept` |
+| `data/omop/` | `person`, `observation_period`, `visit_occurrence`, `condition_occurrence`, `drug_exposure`, `measurement` (potassium labs only), `concept` |
 | `data/waveform_extension/` | `waveform_occurrence`, `waveform_registry`, `waveform_channel_metadata`, `waveform_feature` |
 | `data/derived/` | analytic dataset and effect estimates written by Exercise 4 |
 | `data/answer_key/` | the truth: per-record intervals, per-person potential outcomes, true effects (`effects.json`) |
@@ -37,7 +39,7 @@ The dataset is already built and committed under `data/`. `./build.sh` rebuilds 
 |---|---|---|---|
 | 1. Simulate the source | `src/simulate.py` | | cohort, EHR facts, WFDB files, manifest, answer key |
 | 2. ETL to the extension | `src/etl_waveform.py` | WFDB headers, manifest, `PERSON`, `VISIT_OCCURRENCE` | occurrence, registry, channel metadata, `concept.csv` |
-| 3. Derive features | `src/extract_features.py` | WFDB signals | `waveform_feature` and matching `MEASUREMENT` rows |
+| 3. Derive features | `src/extract_features.py` | WFDB signals | `waveform_feature` rows only (not copied into `MEASUREMENT`; the feature name is the prefix of `algorithm_source_value`) |
 | 4. Estimate and plot | `tutorial/solutions/ex4_effect_estimation.py`, `src/summarize.py` | the tables | `data/derived/`, figures for the website |
 
 `src/ecgsim.py` builds each beat from known parts (the QRS onset and T-wave end are exact, QT follows the preceding RR by Fridericia's relation); `src/qtcdetect.py` is a deliberately simple interval detector (not a validated clinical algorithm).
