@@ -396,6 +396,9 @@ div.tocify {
     <li>
       <a href="tutorial-exercise-4.html">Exercise 4: Effect Estimation</a>
     </li>
+    <li>
+      <a href="tutorial-r-exercise-4.html">R track: Exercise 4 (CohortMethod)</a>
+    </li>
   </ul>
 </li>
 <li class="dropdown">
@@ -453,8 +456,8 @@ Waveform WG</h1>
 <div id="goal" class="section level2">
 <h2><strong>Goal</strong></h2>
 <p>Extract heart rate and the QT interval from the signal, store them as
-<code>waveform_feature</code> rows linked to <code>MEASUREMENT</code>
-rows, and check the result against the answer key.</p>
+<code>waveform_feature</code> rows, and check the result against the
+answer key.</p>
 </div>
 <div id="background" class="section level2">
 <h2><strong>Background</strong></h2>
@@ -470,13 +473,13 @@ faster. Two common corrections are</p>
 </ul>
 <p>with QT and RR in the same unit (seconds in the formulas, reported in
 ms).</p>
-<p>In the Waveform Extension a derived value takes two forms. The
-<strong><code>MEASUREMENT</code></strong> row is the standard OMOP fact
-that cohort and covariate tooling understands. The
-<strong><code>waveform_feature</code></strong> row is the provenance:
-which occurrence, file and channel it came from, which algorithm
-produced it, and over which time window. They are linked by
-<code>measurement_id</code>.</p>
+<p>In the Waveform Extension a value derived from a signal is stored as
+a <strong><code>waveform_feature</code></strong> row: the value itself,
+plus which occurrence, file and channel it came from, which algorithm
+produced it, and over which time window. Analyses read the features
+directly from <code>waveform_feature</code>; they are not copied into
+<code>MEASUREMENT</code>, which keeps holding the clinical measurements
+(here, the potassium labs).</p>
 </div>
 <div id="learning-outcomes" class="section level2">
 <h2><strong>Learning Outcomes</strong></h2>
@@ -484,8 +487,7 @@ produced it, and over which time window. They are linked by
 <li>Run an interval detector on a WFDB signal and read its output</li>
 <li>Quantify detector error against a known truth, separately for clean
 and noisy recordings</li>
-<li>Store features with provenance in <code>waveform_feature</code> and
-<code>MEASUREMENT</code></li>
+<li>Store features with provenance in <code>waveform_feature</code></li>
 <li>Use a signal-quality flag to exclude recordings</li>
 <li>Explain why Bazett and Fridericia give different answers at
 different heart rates</li>
@@ -623,36 +625,37 @@ with a sensitivity analysis.
 <div id="store-the-features" class="section level3">
 <h3>3.4 Store the features</h3>
 <p><code>src/extract_features.py</code> does the writing. For each ECG
-and each feature it adds</p>
-<ul>
-<li>a <code>MEASUREMENT</code> row: <code>measurement_concept_id</code>
-(for example <em>QTc interval, Fridericia</em>),
-<code>value_as_number</code>, unit, and the visit</li>
-<li>a <code>waveform_feature</code> row: the occurrence, the registry
-row of the <code>.dat</code> file, the <strong>lead II</strong> channel
-metadata row, <code>measurement_id</code>,
+and each feature it adds one <code>waveform_feature</code> row: the
+occurrence, the registry row of the <code>.dat</code> file, the
+<strong>lead II</strong> channel metadata row,
+<code>value_as_number</code> and the unit,
 <code>algorithm_concept_id</code>, the time window, and, when the
 detector flagged the record, <code>value_as_concept_id</code> = <em>Low
-signal quality</em></li>
-</ul>
+signal quality</em>. The feature name (for example
+<code>ECG_QTCF_MS</code>) is the prefix of
+<code>algorithm_source_value</code>. <code>measurement_id</code> is left
+empty: nothing is written to <code>MEASUREMENT</code>.</p>
 <p>Look at the output for one ECG:</p>
-<pre class="sql"><code>SELECT wf.waveform_feature_id, m.measurement_source_value, wf.value_as_number, wf.unit_source_value,
-       wf.algorithm_source_value, wf.value_as_concept_id
-FROM waveform_feature wf JOIN measurement m ON m.measurement_id = wf.measurement_id
+<pre class="sql"><code>SELECT wf.waveform_feature_id, split_part(wf.algorithm_source_value, &#39;:&#39;, 1) AS feature, wf.value_as_number,
+       wf.unit_source_value, wf.algorithm_source_value, wf.value_as_concept_id
+FROM waveform_feature wf
 WHERE wf.waveform_occurrence_id = 1;</code></pre>
-<p><strong>Question 3.4.</strong> The same QT value could be stored as a
-<code>MEASUREMENT</code> row only. What would you lose?</p>
+<p><strong>Question 3.4.</strong> The same QT value could instead be
+copied into <code>MEASUREMENT</code>, as a standard clinical fact. What
+would you gain and what would you risk?</p>
 <details class="answer">
 <summary>
 Answer
 </summary>
-Provenance. From the <code>MEASUREMENT</code> row alone you cannot tell
-which file, which lead or which algorithm produced the number, so you
-cannot re-derive it when a better algorithm arrives, audit an outlier by
-looking at the signal, or restrict an analysis to one algorithm.
-Conversely, with only the <code>waveform_feature</code> row, standard
-OHDSI tooling that looks in <code>MEASUREMENT</code> would not see the
-value. The extension deliberately keeps both and links them.
+A copy in <code>MEASUREMENT</code> would let standard OHDSI tooling that
+only looks there see the value, but the <code>MEASUREMENT</code> row
+cannot say which file, lead or algorithm produced the number, so you
+could not re-derive it when a better algorithm arrives, audit an outlier
+against the signal, or restrict an analysis to one algorithm. It would
+also hold a second copy that can drift from the first, and algorithm
+output would mix with measurements taken from patients. This tutorial
+keeps the features in <code>waveform_feature</code> only and reads them
+from there.
 </details>
 </div>
 <div id="bazett-versus-fridericia" class="section level3">
@@ -694,17 +697,17 @@ with which algorithm concepts, and why</li>
 <li><label><input type="checkbox" />Your error table matches the one
 above (within rounding)</label></li>
 <li><label><input type="checkbox" />Every <code>waveform_feature</code>
-row has a <code>measurement_id</code> that exists in
-<code>MEASUREMENT</code></label></li>
+row carries a feature name in <code>algorithm_source_value</code>, and
+<code>MEASUREMENT</code> holds only the lab rows</label></li>
 <li><label><input type="checkbox" />Flagged records carry the <em>Low
 signal quality</em> concept</label></li>
 <li><label><input type="checkbox" />You can explain the
 Bazett/Fridericia difference in one sentence</label></li>
 </ul>
 <p><br></p>
-<p><strong>Bridge to Exercise 4:</strong> the <code>MEASUREMENT</code>
-rows and their quality flags are the outcome variable of the effect
-estimation.</p>
+<p><strong>Bridge to Exercise 4:</strong> the
+<code>waveform_feature</code> rows and their quality flags are the
+outcome variable of the effect estimation.</p>
 <p><br></p>
 <p>Next: <a href="tutorial-exercise-4.html">Exercise 4</a></p>
 <p><br></p>

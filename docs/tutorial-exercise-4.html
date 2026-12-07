@@ -396,6 +396,9 @@ div.tocify {
     <li>
       <a href="tutorial-exercise-4.html">Exercise 4: Effect Estimation</a>
     </li>
+    <li>
+      <a href="tutorial-r-exercise-4.html">R track: Exercise 4 (CohortMethod)</a>
+    </li>
   </ul>
 </li>
 <li class="dropdown">
@@ -509,6 +512,8 @@ load the CSVs into tables)</li>
 href="https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_effect_estimation.py"><code>tutorial/solutions/ex4_effect_estimation.py</code></a></li>
 <li>R solution (base R only): <a
 href="https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_effect_estimation.R"><code>tutorial/solutions/ex4_effect_estimation.R</code></a></li>
+<li>R solution with CohortMethod (cohorts, propensity matching, odds
+ratios): <a href="tutorial-r-exercise-4.html">R Exercise 4</a></li>
 <li>Answer key: <code>data/answer_key/effects.json</code>. <strong>Do
 not open it until Step 4.8.</strong></li>
 </ul>
@@ -518,18 +523,16 @@ not open it until Step 4.8.</strong></li>
 <div id="build-the-cohort-in-sql" class="section level3">
 <h3>4.1 Build the cohort in SQL</h3>
 <p>The SQL file does four things: it finds each person’s first A or B
-exposure (the index), pivots the ECG features to one row per ECG through
-<code>waveform_feature</code> joined to <code>MEASUREMENT</code>, picks
-the baseline and outcome ECGs relative to the index, and adds the
-covariates. The key join is the one that makes this a <em>waveform</em>
-analysis:</p>
+exposure (the index), pivots the ECG features to one row per ECG
+straight from <code>waveform_feature</code>, picks the baseline and
+outcome ECGs relative to the index, and adds the covariates. The key
+join is the one that makes this a <em>waveform</em> analysis:</p>
 <pre class="sql"><code>SELECT wo.person_id, wo.waveform_occurrence_id,
        wo.waveform_occurrence_start_datetime AS ecg_datetime,
-       MAX(CASE WHEN m.measurement_concept_id = 2082599101 THEN wf.value_as_number END) AS qtcf,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, &#39;:&#39;, 1) = &#39;ECG_QTCF_MS&#39; THEN wf.value_as_number END) AS qtcf,
        MAX(CASE WHEN wf.value_as_concept_id = 2082499971 THEN 1 ELSE 0 END)             AS low_quality
 FROM waveform_occurrence wo
 JOIN waveform_feature wf ON wf.waveform_occurrence_id = wo.waveform_occurrence_id
-JOIN measurement m       ON m.measurement_id = wf.measurement_id
 GROUP BY wo.person_id, wo.waveform_occurrence_id, wo.waveform_occurrence_start_datetime;</code></pre>
 <p>Run the whole thing and look at the attrition:</p>
 <pre class="sh"><code>python3 tutorial/solutions/ex4_effect_estimation.py</code></pre>

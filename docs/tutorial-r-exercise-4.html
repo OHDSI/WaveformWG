@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title> OHDSI Waveform WG</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+<link rel='shortcut icon' type='image/x-icon' href='favicon.ico' />
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="style.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+.tocify-subheader {
+  display: inline;
+}
+.tocify-subheader .tocify-item {
+  font-size: 0.95em;
+}
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html"><div><img src="ohdsi16x16.png"></img> OHDSI Waveform </div></a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">
+    <span class="fa fa-home"></span>
+     
+    Home
+  </a>
+</li>
+<li>
+  <a href="updates.html">
+    <span class="fa fa-bullhorn"></span>
+     
+    Updates
+  </a>
+</li>
+<li>
+  <a href="get-started.html">
+    <span class="fa fa-play"></span>
+     
+    Get Started
+  </a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <span class="fa fa-heartbeat"></span>
+     
+    Waveform Extension
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="waveform-extension-overview.html">Overview</a>
+    </li>
+    <li>
+      <a href="waveform-extension.html">Implementation Guide</a>
+    </li>
+    <li>
+      <a href="waveform-tables.html">Table Specifications</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <span class="fa fa-graduation-cap"></span>
+     
+    Tutorial
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="tutorial.html">Overview</a>
+    </li>
+    <li>
+      <a href="tutorial-data-description.html">Dataset Description</a>
+    </li>
+    <li>
+      <a href="tutorial-exercise-1.html">Exercise 1: Explore WFDB</a>
+    </li>
+    <li>
+      <a href="tutorial-exercise-2.html">Exercise 2: Waveform Extension ETL</a>
+    </li>
+    <li>
+      <a href="tutorial-exercise-3.html">Exercise 3: Derive Features</a>
+    </li>
+    <li>
+      <a href="tutorial-exercise-4.html">Exercise 4: Effect Estimation</a>
+    </li>
+    <li>
+      <a href="tutorial-r-exercise-4.html">R track: Exercise 4 (CohortMethod)</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <span class="fa fa-book"></span>
+     
+    Resources
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="working-group-proposal.html">Working Group Proposal</a>
+    </li>
+    <li>
+      <a href="office-hours.html">Office Hours</a>
+    </li>
+    <li>
+      <a href="presentations.html">Presentations</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="project-management.html">
+    <span class="fa fa-tasks"></span>
+     
+    Project Management
+  </a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/OHDSI/WaveformWG">
+    <span class="fa fa-github"></span>
+     
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore"><img src="ohdsi40x40.png"></img> OHDSI
+Waveform WG</h1>
+
+</div>
+
+
+<div id="r-exercise-4-effect-estimation-with-cohortmethod"
+class="section level1">
+<h1><strong>R Exercise 4: Effect estimation with
+CohortMethod</strong></h1>
+<div id="goal" class="section level2">
+<h2><strong>Goal</strong></h2>
+<p>Answer the question of <a href="tutorial-exercise-4.html">Exercise
+4</a>, the effect of antiemetic A versus antiemetic B on QTc, with the
+OHDSI R tools: cohorts in SQL, covariates from FeatureExtraction and
+FeatureExtractionForExtensions, and <a
+href="https://github.com/OHDSI/CohortMethod">CohortMethod</a> for the
+propensity score, matching, balance and outcome models. Same data, same
+answer key.</p>
+</div>
+<div id="background" class="section level2">
+<h2><strong>Background</strong></h2>
+<p>Two things differ from the Python and base-R solutions.</p>
+<ul>
+<li><strong>CohortMethod models events, not continuous values.</strong>
+Its outcome models are logistic, Poisson and Cox. The outcome here is
+therefore a cohort: <em>QTcF of 420 ms or more on an acceptable-quality
+ECG 12 to 72 hours after the first dose</em>. Dichotomizing a continuous
+outcome loses information and the threshold is a choice you have to
+defend, which is worth discussing. The continuous difference is
+estimated at the end, on the matched population.</li>
+<li><strong>The features are read from <code>waveform_feature</code>,
+not from <code>MEASUREMENT</code>.</strong> The outcome cohorts are
+built from <code>waveform_feature</code> with SQL, and the baseline QTcF
+covariate is extracted from <code>waveform_feature</code> with
+FeatureExtractionForExtensions, joined through
+<code>waveform_occurrence</code> because <code>waveform_feature</code>
+has no <code>person_id</code> or date.</li>
+</ul>
+</div>
+<div id="learning-outcomes" class="section level2">
+<h2><strong>Learning Outcomes</strong></h2>
+<ol style="list-style-type: decimal">
+<li>Define target, comparator and outcome cohorts from Waveform
+Extension tables</li>
+<li>Extract standard and extension covariates for a new-user cohort</li>
+<li>Fit a propensity model, match, and check covariate balance</li>
+<li>Estimate crude and matched odds ratios, with a negative control
+outcome</li>
+<li>Explain what dichotomizing a continuous outcome costs, and compare
+with the known truth</li>
+</ol>
+</div>
+<div id="materials" class="section level2">
+<h2><strong>Materials</strong></h2>
+<ul>
+<li>R solution: <a
+href="https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_cohortmethod.R"><code>tutorial/solutions/ex4_cohortmethod.R</code></a></li>
+<li>The same <code>ohdsi/gaia-core</code> image as the GIS tutorial has
+CohortMethod, FeatureExtraction, FeatureExtractionForExtensions, Capr,
+DatabaseConnector and duckdb. From <code>syntheticData/qtc</code>, run
+the Python solution first (it writes
+<code>data/derived/analytic_dataset.csv</code>, used for a check and for
+the continuous outcome), then:</li>
+</ul>
+<pre class="sh"><code>docker run --rm -v &quot;$PWD&quot;:/qtc --entrypoint Rscript ohdsi/gaia-core:main /qtc/tutorial/solutions/ex4_cohortmethod.R /qtc/data</code></pre>
+<ul>
+<li>Answer key: <code>data/answer_key/effects.json</code>. <strong>Do
+not open it until you have your estimates.</strong></li>
+</ul>
+</div>
+<div id="steps" class="section level2">
+<h2><strong>Steps</strong></h2>
+<div id="r4.1-a-database-with-the-tables" class="section level3">
+<h3>R4.1 A database with the tables</h3>
+<p>The script loads the CSV files into a DuckDB database:
+<code>person</code>, <code>observation_period</code>,
+<code>drug_exposure</code>, <code>condition_occurrence</code>,
+<code>measurement</code> (the potassium labs), <code>concept</code>, and
+the two extension tables <code>waveform_occurrence</code> and
+<code>waveform_feature</code>. FeatureExtraction and CohortMethod then
+work on it like on any CDM.</p>
+</div>
+<div id="r4.2-cohorts-from-waveform_feature" class="section level3">
+<h3>R4.2 Cohorts from <code>waveform_feature</code></h3>
+<p>Cohort 1 is the first dose of A, cohort 2 the first dose of B (the
+index is the date of the first dose), cohort 3 the outcome and cohort 4
+a negative control outcome. The ECG features are pivoted from
+<code>waveform_feature</code> by the feature name in
+<code>algorithm_source_value</code>, exactly as in the SQL of Exercise
+4:</p>
+<pre class="sql"><code>SELECT wo.person_id, wo.waveform_occurrence_start_datetime AS ecg_datetime,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, &#39;:&#39;, 1) = &#39;ECG_QTCF_MS&#39; THEN wf.value_as_number END) AS qtcf,
+       MAX(CASE WHEN wf.value_as_concept_id = 2082499971 THEN 1 ELSE 0 END) AS low_quality
+FROM waveform_occurrence wo JOIN waveform_feature wf ON wf.waveform_occurrence_id = wo.waveform_occurrence_id
+GROUP BY wo.person_id, wo.waveform_occurrence_id, wo.waveform_occurrence_start_datetime;</code></pre>
+<p>Both arms are restricted to persons with an acceptable-quality
+baseline ECG and an acceptable-quality ECG 12 to 72 hours after the
+first dose, so “no event” means “measured and below the threshold”. The
+restriction is the same as in the Python solution (199 persons: 82 on A,
+117 on B). The outcome cohort holds the dates of ECGs with QTcF of 420
+ms or more; the negative control holds ECGs with QRS of 90 ms or more,
+which the drug does not change.</p>
+<p><strong>Question R4.1.</strong> Why must the cohorts be restricted to
+persons who have an outcome ECG?</p>
+<details class="answer">
+<summary>
+Answer
+</summary>
+CohortMethod only sees events. A person without an outcome ECG and a
+person whose ECG was below the threshold would both count as “no event”,
+and the missing ECG depends on the patient and the signal quality.
+Restricting to persons with an acceptable outcome ECG moves that
+decision into the cohort definition, where you can see it in the
+attrition, at the price of conditioning on a post-index variable. The
+Python solution makes the same choice.
+</details>
+</div>
+<div id="r4.3-covariates" class="section level3">
+<h3>R4.3 Covariates</h3>
+<p>Standard covariates (sex, age, the three conditions any time before
+the first dose, the last serum potassium) come from FeatureExtraction.
+The baseline QTcF comes from FeatureExtractionForExtensions:</p>
+<pre class="r"><code>baselineQtcf &lt;- createExtensionCovariateSettings(
+  analysisId = 997,
+  extensionDatabaseSchema = &quot;main&quot;, extensionTableName = &quot;waveform_feature&quot;,
+  extensionFields = c(&quot;algorithm_concept_id&quot;, &quot;value_as_number&quot;),
+  joinField = &quot;person_id&quot;,
+  covariateIdField = &quot;algorithm_concept_id&quot;, covariateValueField = &quot;value_as_number&quot;,
+  dateField = &quot;waveform_occurrence_start_datetime&quot;,
+  parentTable = &quot;waveform_occurrence&quot;, parentJoinField = &quot;waveform_occurrence_id&quot;,
+  conceptSet = list(Capr::cs(2082599203, name = &quot;Baseline QTcF (Fridericia)&quot;)),
+  startDay = -30, endDay = 1, isBinary = FALSE, missingMeansZero = FALSE
+)</code></pre>
+<p>The covariate id is a concept id, and in this tutorial QTcF is the
+only feature with its own algorithm concept (Fridericia), so the
+algorithm concept identifies it. Features that share one algorithm
+cannot be told apart this way: <code>waveform_feature</code> has no
+column for the feature itself, so the other features are named only in
+<code>algorithm_source_value</code> text.</p>
+<p><strong>Question R4.3.</strong> The window is -30 to +1 days around
+the index <em>date</em>. Why +1, and why is that safe here?</p>
+<details class="answer">
+<summary>
+Answer
+</summary>
+FeatureExtraction works on dates, and the baseline ECG is 1 to 6 hours
+before the first dose on the same date, later than midnight of that
+date, so a window ending at day 0 would miss it. A window ending at day
++1 would also include a post-index ECG if one fell on the index date.
+Here first doses are given between 12:00 and 17:00 and the outcome ECG
+is at least 20 hours later, so it is never inside the window. The script
+checks the extracted covariate against the baseline QTcF of the
+SQL-built table for all persons. With other timing you would have to
+define the index and the windows more carefully.
+</details>
+</div>
+<div id="r4.4-propensity-model-matching-and-balance"
+class="section level3">
+<h3>R4.4 Propensity model, matching and balance</h3>
+<pre class="r"><code>studyPop &lt;- createStudyPopulation(cmData, outcomeId = 3, removeSubjectsWithPriorOutcome = FALSE, minDaysAtRisk = 0,
+                                  riskWindowStart = 0, startAnchor = &quot;cohort start&quot;, riskWindowEnd = 3, endAnchor = &quot;cohort start&quot;)
+ps &lt;- createPs(cmData, studyPop, prior = Cyclops::createPrior(&quot;normal&quot;, variance = 100, useCrossValidation = FALSE),
+               control = Cyclops::createControl(maxIterations = 5000))
+matchedPop &lt;- matchOnPs(ps, maxRatio = 1)
+balance &lt;- computeCovariateBalance(matchedPop, cmData)</code></pre>
+<p>With 199 persons the default cross-validated prior fails to converge,
+so the script uses a fixed, weakly regularizing prior. What to expect:
+the propensity model has an AUC of about 0.74, 56 pairs are matched, and
+the largest absolute standardized difference falls from 0.58 (potassium)
+to about 0.21 (sex).</p>
+<p><strong>Question R4.4.</strong> Is a largest standardized difference
+of 0.21 acceptable? What would you do next?</p>
+<details class="answer">
+<summary>
+Answer
+</summary>
+The usual target is below 0.1, so this is not fully balanced. With 56
+pairs, sex alone can move by 0.2 from one or two persons. Options: add
+sex-specific terms, loosen or tighten the caliper, match with more than
+one comparator, stratify instead of match, or accept it and report it.
+The effect also differs by sex in this dataset (truth 14 ms in women, 6
+ms in men), so imbalance in sex matters for the average.
+</details>
+</div>
+<div id="r4.5-outcome-models" class="section level3">
+<h3>R4.5 Outcome models</h3>
+<pre class="r"><code>crude    &lt;- fitOutcomeModel(population = studyPop,   modelType = &quot;logistic&quot;)
+adjusted &lt;- fitOutcomeModel(population = matchedPop, modelType = &quot;logistic&quot;)</code></pre>
+<p>Run the same for outcome 4 as the negative control. What to expect
+(your numbers can differ slightly):</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Outcome</th>
+<th>Model</th>
+<th>Odds ratio, A vs B (95% CI)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>QTcF 420 ms or more (36 vs 13 events)</td>
+<td>Crude</td>
+<td>6.3 (3.1, 13.3)</td>
+</tr>
+<tr class="even">
+<td>QTcF 420 ms or more</td>
+<td>Matched on PS</td>
+<td>2.8 (1.1, 7.6)</td>
+</tr>
+<tr class="odd">
+<td>QRS 90 ms or more, negative control (4 vs 5 events)</td>
+<td>Crude</td>
+<td>1.15 (0.28, 4.5)</td>
+</tr>
+<tr class="even">
+<td>QRS 90 ms or more, negative control</td>
+<td>Matched on PS</td>
+<td>0.65 (0.08, 4.1)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Question R4.5.</strong> What do the crude and matched odds
+ratios and the negative control tell you?</p>
+<details class="answer">
+<summary>
+Answer
+</summary>
+Confounding is large: matching cuts the odds ratio from 6.3 to 2.8, and
+a drug effect remains. The negative control odds ratios include 1, as
+they should, but there are only 9 events, so the intervals are wide and
+the check is weak. The odds ratio depends on the arbitrary threshold;
+Question R4.6 is about that.
+</details>
+</div>
+<div id="r4.6-the-continuous-outcome-on-the-matched-population"
+class="section level3">
+<h3>R4.6 The continuous outcome on the matched population</h3>
+<p>CohortMethod has no linear model, so the last step joins the QTcF at
+the outcome ECG (from <code>waveform_feature</code>, through the
+analytic table of Exercise 4) to the matched population and compares the
+arms:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Estimate of the QTcF difference, A minus B</th>
+<th>ms (95% CI)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Crude</td>
+<td>16.8 (12.1, 21.5)</td>
+</tr>
+<tr class="even">
+<td>Matched on PS</td>
+<td>10.2 (3.9, 16.5)</td>
+</tr>
+</tbody>
+</table>
+<p>The truth is 9.7 ms for the whole cohort (ATE) and 10.3 ms for the
+treated (ATT); matching estimates the effect in the treated.</p>
+<p><strong>Question R4.6.</strong> Which estimate would you report, the
+odds ratio or the difference in ms, and why?</p>
+<details class="answer">
+<summary>
+Answer
+</summary>
+The difference in ms. It uses the whole measurement, it is on the scale
+the clinical question is asked in, and it does not depend on a threshold
+chosen after looking at the data. The odds ratio has its place when a
+threshold is clinically meaningful (for example QTcF above 500 ms), but
+in this dataset almost nobody crosses the clinical thresholds, which is
+why the script uses 420 ms.
+</details>
+</div>
+</div>
+<div id="deliverable" class="section level2">
+<h2><strong>Deliverable</strong></h2>
+<ul>
+<li>The attrition, the propensity model AUC and a balance statement</li>
+<li>A table with the crude and matched odds ratios, the negative
+control, and the matched difference in ms</li>
+<li>One paragraph comparing these with the Python or base-R estimates of
+Exercise 4 and with the truth</li>
+</ul>
+</div>
+<div id="check-your-work" class="section level2">
+<h2><strong>Check Your Work</strong></h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />The cohorts hold 82 persons on A and
+117 on B</label></li>
+<li><label><input type="checkbox" />The extension covariate matches the
+baseline QTcF of the analytic table (the script stops
+otherwise)</label></li>
+<li><label><input type="checkbox" />The largest standardized difference
+falls below 0.58 after matching (about 0.21)</label></li>
+<li><label><input type="checkbox" />The matched difference is close to
+the truth (10.2 ms against 9.7 to 10.3 ms)</label></li>
+</ul>
+<p><br></p>
+</div>
+</div>
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = false;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

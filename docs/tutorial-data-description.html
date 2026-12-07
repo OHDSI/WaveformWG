@@ -396,6 +396,9 @@ div.tocify {
     <li>
       <a href="tutorial-exercise-4.html">Exercise 4: Effect Estimation</a>
     </li>
+    <li>
+      <a href="tutorial-r-exercise-4.html">R track: Exercise 4 (CohortMethod)</a>
+    </li>
   </ul>
 </li>
 <li class="dropdown">
@@ -473,7 +476,7 @@ B”) with no real pharmacology.</p>
 ├── src/
 │   ├── simulate.py              # step 1: cohort, EHR facts, WFDB recordings, answer key
 │   ├── etl_waveform.py          # step 2: WFDB + manifest -&gt; waveform_occurrence / registry / channel_metadata
-│   ├── extract_features.py      # step 3: intervals -&gt; MEASUREMENT + waveform_feature
+│   ├── extract_features.py      # step 3: intervals -&gt; waveform_feature
 │   ├── qtcdetect.py             # the (toy) interval detector
 │   ├── ecgsim.py                # beat-by-beat ECG simulator with known interval truth
 │   └── summarize.py             # figures for this website
@@ -483,7 +486,7 @@ B”) with no real pharmacology.</p>
 └── data/
     ├── wfdb/                    # 542 records, A0000001.hea / .dat ...
     ├── source/ecg_manifest.csv  # what the ECG export system knows (accession, MRN, encounter, time)
-    ├── omop/                    # person, visit_occurrence, drug_exposure, condition_occurrence, measurement, ...
+    ├── omop/                    # person, visit_occurrence, drug_exposure, condition_occurrence, measurement (labs), ...
     ├── waveform_extension/      # the four extension tables
     ├── derived/                 # analytic dataset and effect estimates written by Exercise 4
     └── answer_key/              # the truth: do not open before you try Exercise 3 and 4</code></pre>
@@ -570,19 +573,23 @@ of lead II of one ECG, with the algorithm used</td>
 </tr>
 </tbody>
 </table>
-<p>Each <code>waveform_feature</code> row also has a matching row in
-<code>MEASUREMENT</code> (linked by <code>measurement_id</code>), which
-is the row you analyze. Records with a high noise level carry the
-concept <em>Low signal quality</em> in <code>value_as_concept_id</code>,
-so a quality filter is a one-line join.</p>
+<p>The features are analyzed directly from
+<code>waveform_feature</code>; they are not copied into
+<code>MEASUREMENT</code>, which holds only the potassium labs, and
+<code>measurement_id</code> is empty. The feature is named by the prefix
+of <code>algorithm_source_value</code> (<code>ECG_QTCF_MS</code>,
+<code>ECG_QTCB_MS</code>, <code>ECG_HR_BPM</code>, …). Records with a
+high noise level carry the concept <em>Low signal quality</em> in
+<code>value_as_concept_id</code>, so a quality filter is a one-line
+join.</p>
 <div id="concepts" class="section level3">
 <h3>Concepts</h3>
 <p>The ids 2082499xxx come from the existing WAVEFORM vocabulary delta
 (Diagnostic ECG, WFDB, HEA, DAT, leads I, II and III, SAMPLERATE,
 RESOLUTION, sps, Low signal quality). The ids 2082599xxx are
 <strong>tutorial placeholders</strong> for what the vocabulary does not
-yet define: the derived measurements, the algorithms, a few units, the
-derived-from-waveform type, and the two drugs. The full list is in <a
+yet define: the derived measurements, the algorithms, a few units, and
+the two drugs. The full list is in <a
 href="https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/data/omop/concept.csv"><code>concept.csv</code></a>.
 Defining the real concepts is open work for the group.</p>
 <p><br></p>

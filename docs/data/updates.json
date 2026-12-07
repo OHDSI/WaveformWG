@@ -2,6 +2,16 @@
  "_readme": "Add one object per update. 'date' (YYYY-MM-DD) is required; the site sorts newest first and the home page shows the three most recent. 'body' is plain text. 'links' is a list of {label, url}; urls are absolute https:// or relative site paths.",
  "updates": [
   {
+   "date": "2026-12-07",
+   "title": "Tutorial: an R track with CohortMethod, and features read from waveform_feature",
+   "body": "Exercise 4 now has an R version that builds the cohorts from waveform_feature, extracts the baseline QTcF with FeatureExtractionForExtensions, and uses CohortMethod for the propensity model, matching, covariate balance and odds ratios, with a negative control outcome. CohortMethod models events, so the outcome is QTcF of 420 ms or more, and the continuous difference is estimated on the matched population; it lands close to the known truth. The tutorial now also keeps the derived ECG features in waveform_feature only, without copies in MEASUREMENT, and the SQL, Python and R solutions read them from there.",
+   "links": [
+    {"label": "R Exercise 4: CohortMethod", "url": "tutorial-r-exercise-4.html"},
+    {"label": "Exercise 3: Derive features", "url": "tutorial-exercise-3.html"},
+    {"label": "Exercise 4: Effect estimation", "url": "tutorial-exercise-4.html"}
+   ]
+  },
+  {
    "date": "2026-11-13",
    "title": "New meeting schedule: alternating Thursdays and Fridays",
    "body": "The working group now meets every week on Microsoft Teams, alternating between two slots: Thursdays at 10:00 CET and Fridays at 16:00 CET. Ask for the Teams invite if you do not have it yet.",
