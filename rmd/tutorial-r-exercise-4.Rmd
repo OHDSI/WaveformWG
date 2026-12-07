@@ -1,0 +1,166 @@
+---
+title: '<div><img src="ohdsi40x40.png"></img> OHDSI Waveform WG </div>'
+output:
+   html_document:
+        toc: TRUE
+        toc_depth: 3
+        toc_float:
+          collapsed: false
+---
+
+# **R Exercise 4: Effect estimation with CohortMethod**
+
+## **Goal**
+
+Answer the question of [Exercise 4](tutorial-exercise-4.html), the effect of antiemetic A versus antiemetic B on QTc, with the OHDSI R tools: cohorts in SQL, covariates from FeatureExtraction and FeatureExtractionForExtensions, and [CohortMethod](https://github.com/OHDSI/CohortMethod) for the propensity score, matching, balance and outcome models. Same data, same answer key.
+
+## **Background**
+
+Two things differ from the Python and base-R solutions.
+
+- **CohortMethod models events, not continuous values.** Its outcome models are logistic, Poisson and Cox. The outcome here is therefore a cohort: *QTcF of 420 ms or more on an acceptable-quality ECG 12 to 72 hours after the first dose*. Dichotomizing a continuous outcome loses information and the threshold is a choice you have to defend, which is worth discussing. The continuous difference is estimated at the end, on the matched population.
+- **The features are read from `waveform_feature`, not from `MEASUREMENT`.** The outcome cohorts are built from `waveform_feature` with SQL, and the baseline QTcF covariate is extracted from `waveform_feature` with FeatureExtractionForExtensions, joined through `waveform_occurrence` because `waveform_feature` has no `person_id` or date.
+
+## **Learning Outcomes**
+
+1. Define target, comparator and outcome cohorts from Waveform Extension tables
+2. Extract standard and extension covariates for a new-user cohort
+3. Fit a propensity model, match, and check covariate balance
+4. Estimate crude and matched odds ratios, with a negative control outcome
+5. Explain what dichotomizing a continuous outcome costs, and compare with the known truth
+
+## **Materials**
+
+- R solution: [`tutorial/solutions/ex4_cohortmethod.R`](https://github.com/OHDSI/WaveformWG/blob/main/syntheticData/qtc/tutorial/solutions/ex4_cohortmethod.R)
+- The same `ohdsi/gaia-core` image as the GIS tutorial has CohortMethod, FeatureExtraction, FeatureExtractionForExtensions, Capr, DatabaseConnector and duckdb. From `syntheticData/qtc`, run the Python solution first (it writes `data/derived/analytic_dataset.csv`, used for a check and for the continuous outcome), then:
+
+```sh
+docker run --rm -v "$PWD":/qtc --entrypoint Rscript ohdsi/gaia-core:main /qtc/tutorial/solutions/ex4_cohortmethod.R /qtc/data
+```
+
+- Answer key: `data/answer_key/effects.json`. **Do not open it until you have your estimates.**
+
+## **Steps**
+
+### R4.1 A database with the tables
+
+The script loads the CSV files into a DuckDB database: `person`, `observation_period`, `drug_exposure`, `condition_occurrence`, `measurement` (the potassium labs), `concept`, and the two extension tables `waveform_occurrence` and `waveform_feature`. FeatureExtraction and CohortMethod then work on it like on any CDM.
+
+### R4.2 Cohorts from `waveform_feature`
+
+Cohort 1 is the first dose of A, cohort 2 the first dose of B (the index is the date of the first dose), cohort 3 the outcome and cohort 4 a negative control outcome. The ECG features are pivoted from `waveform_feature` by the feature name in `algorithm_source_value`, exactly as in the SQL of Exercise 4:
+
+```sql
+SELECT wo.person_id, wo.waveform_occurrence_start_datetime AS ecg_datetime,
+       MAX(CASE WHEN split_part(wf.algorithm_source_value, ':', 1) = 'ECG_QTCF_MS' THEN wf.value_as_number END) AS qtcf,
+       MAX(CASE WHEN wf.value_as_concept_id = 2082499971 THEN 1 ELSE 0 END) AS low_quality
+FROM waveform_occurrence wo JOIN waveform_feature wf ON wf.waveform_occurrence_id = wo.waveform_occurrence_id
+GROUP BY wo.person_id, wo.waveform_occurrence_id, wo.waveform_occurrence_start_datetime;
+```
+
+Both arms are restricted to persons with an acceptable-quality baseline ECG and an acceptable-quality ECG 12 to 72 hours after the first dose, so "no event" means "measured and below the threshold". The restriction is the same as in the Python solution (199 persons: 82 on A, 117 on B). The outcome cohort holds the dates of ECGs with QTcF of 420 ms or more; the negative control holds ECGs with QRS of 90 ms or more, which the drug does not change.
+
+**Question R4.1.** Why must the cohorts be restricted to persons who have an outcome ECG?
+
+<details class="answer"><summary>Answer</summary>
+CohortMethod only sees events. A person without an outcome ECG and a person whose ECG was below the threshold would both count as "no event", and the missing ECG depends on the patient and the signal quality. Restricting to persons with an acceptable outcome ECG moves that decision into the cohort definition, where you can see it in the attrition, at the price of conditioning on a post-index variable. The Python solution makes the same choice.
+</details>
+
+### R4.3 Covariates
+
+Standard covariates (sex, age, the three conditions any time before the first dose, the last serum potassium) come from FeatureExtraction. The baseline QTcF comes from FeatureExtractionForExtensions:
+
+```r
+baselineQtcf <- createExtensionCovariateSettings(
+  analysisId = 997,
+  extensionDatabaseSchema = "main", extensionTableName = "waveform_feature",
+  extensionFields = c("algorithm_concept_id", "value_as_number"),
+  joinField = "person_id",
+  covariateIdField = "algorithm_concept_id", covariateValueField = "value_as_number",
+  dateField = "waveform_occurrence_start_datetime",
+  parentTable = "waveform_occurrence", parentJoinField = "waveform_occurrence_id",
+  conceptSet = list(Capr::cs(2082599203, name = "Baseline QTcF (Fridericia)")),
+  startDay = -30, endDay = 1, isBinary = FALSE, missingMeansZero = FALSE
+)
+```
+
+The covariate id is a concept id, and in this tutorial QTcF is the only feature with its own algorithm concept (Fridericia), so the algorithm concept identifies it. Features that share one algorithm cannot be told apart this way: `waveform_feature` has no column for the feature itself, so the other features are named only in `algorithm_source_value` text.
+
+**Question R4.3.** The window is -30 to +1 days around the index *date*. Why +1, and why is that safe here?
+
+<details class="answer"><summary>Answer</summary>
+FeatureExtraction works on dates, and the baseline ECG is 1 to 6 hours before the first dose on the same date, later than midnight of that date, so a window ending at day 0 would miss it. A window ending at day +1 would also include a post-index ECG if one fell on the index date. Here first doses are given between 12:00 and 17:00 and the outcome ECG is at least 20 hours later, so it is never inside the window. The script checks the extracted covariate against the baseline QTcF of the SQL-built table for all persons. With other timing you would have to define the index and the windows more carefully.
+</details>
+
+### R4.4 Propensity model, matching and balance
+
+```r
+studyPop <- createStudyPopulation(cmData, outcomeId = 3, removeSubjectsWithPriorOutcome = FALSE, minDaysAtRisk = 0,
+                                  riskWindowStart = 0, startAnchor = "cohort start", riskWindowEnd = 3, endAnchor = "cohort start")
+ps <- createPs(cmData, studyPop, prior = Cyclops::createPrior("normal", variance = 100, useCrossValidation = FALSE),
+               control = Cyclops::createControl(maxIterations = 5000))
+matchedPop <- matchOnPs(ps, maxRatio = 1)
+balance <- computeCovariateBalance(matchedPop, cmData)
+```
+
+With 199 persons the default cross-validated prior fails to converge, so the script uses a fixed, weakly regularizing prior. What to expect: the propensity model has an AUC of about 0.74, 56 pairs are matched, and the largest absolute standardized difference falls from 0.58 (potassium) to about 0.21 (sex).
+
+**Question R4.4.** Is a largest standardized difference of 0.21 acceptable? What would you do next?
+
+<details class="answer"><summary>Answer</summary>
+The usual target is below 0.1, so this is not fully balanced. With 56 pairs, sex alone can move by 0.2 from one or two persons. Options: add sex-specific terms, loosen or tighten the caliper, match with more than one comparator, stratify instead of match, or accept it and report it. The effect also differs by sex in this dataset (truth 14 ms in women, 6 ms in men), so imbalance in sex matters for the average.
+</details>
+
+### R4.5 Outcome models
+
+```r
+crude    <- fitOutcomeModel(population = studyPop,   modelType = "logistic")
+adjusted <- fitOutcomeModel(population = matchedPop, modelType = "logistic")
+```
+
+Run the same for outcome 4 as the negative control. What to expect (your numbers can differ slightly):
+
+| Outcome | Model | Odds ratio, A vs B (95% CI) |
+|---|---|---|
+| QTcF 420 ms or more (36 vs 13 events) | Crude | 6.3 (3.1, 13.3) |
+| QTcF 420 ms or more | Matched on PS | 2.8 (1.1, 7.6) |
+| QRS 90 ms or more, negative control (4 vs 5 events) | Crude | 1.15 (0.28, 4.5) |
+| QRS 90 ms or more, negative control | Matched on PS | 0.65 (0.08, 4.1) |
+
+**Question R4.5.** What do the crude and matched odds ratios and the negative control tell you?
+
+<details class="answer"><summary>Answer</summary>
+Confounding is large: matching cuts the odds ratio from 6.3 to 2.8, and a drug effect remains. The negative control odds ratios include 1, as they should, but there are only 9 events, so the intervals are wide and the check is weak. The odds ratio depends on the arbitrary threshold; Question R4.6 is about that.
+</details>
+
+### R4.6 The continuous outcome on the matched population
+
+CohortMethod has no linear model, so the last step joins the QTcF at the outcome ECG (from `waveform_feature`, through the analytic table of Exercise 4) to the matched population and compares the arms:
+
+| Estimate of the QTcF difference, A minus B | ms (95% CI) |
+|---|---|
+| Crude | 16.8 (12.1, 21.5) |
+| Matched on PS | 10.2 (3.9, 16.5) |
+
+The truth is 9.7 ms for the whole cohort (ATE) and 10.3 ms for the treated (ATT); matching estimates the effect in the treated.
+
+**Question R4.6.** Which estimate would you report, the odds ratio or the difference in ms, and why?
+
+<details class="answer"><summary>Answer</summary>
+The difference in ms. It uses the whole measurement, it is on the scale the clinical question is asked in, and it does not depend on a threshold chosen after looking at the data. The odds ratio has its place when a threshold is clinically meaningful (for example QTcF above 500 ms), but in this dataset almost nobody crosses the clinical thresholds, which is why the script uses 420 ms.
+</details>
+
+## **Deliverable**
+
+- The attrition, the propensity model AUC and a balance statement
+- A table with the crude and matched odds ratios, the negative control, and the matched difference in ms
+- One paragraph comparing these with the Python or base-R estimates of Exercise 4 and with the truth
+
+## **Check Your Work**
+
+- [ ] The cohorts hold 82 persons on A and 117 on B
+- [ ] The extension covariate matches the baseline QTcF of the analytic table (the script stops otherwise)
+- [ ] The largest standardized difference falls below 0.58 after matching (about 0.21)
+- [ ] The matched difference is close to the truth (10.2 ms against 9.7 to 10.3 ms)
+
+<br>

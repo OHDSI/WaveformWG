@@ -1,0 +1,7 @@
+"outcome","model","estimate","lower","upper"
+"QTcF >= 420 ms (OR)","Crude",6.26,3.11,13.3
+"QTcF >= 420 ms (OR)","Matched on PS",2.84,1.15,7.59
+"QRS >= 90 ms (OR, negative control)","Crude",1.15,0.28,4.47
+"QRS >= 90 ms (OR, negative control)","Matched on PS",0.65,0.08,4.1
+"QTcF difference (ms)","Crude",16.79,12.14,21.45
+"QTcF difference (ms)","Matched on PS",10.16,3.86,16.46
